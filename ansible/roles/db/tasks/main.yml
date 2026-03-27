@@ -1,0 +1,62 @@
+---
+- name: Enable PostgreSQL amazon-linux-extras
+  ansible.builtin.command:
+    cmd: amazon-linux-extras enable postgresql14
+  changed_when: false
+
+- name: Install PostgreSQL and dependencies
+  ansible.builtin.yum:
+    name:
+      - postgresql
+      - postgresql-server
+      - postgresql-contrib
+      - postgresql-devel
+      - python3-devel
+      - gcc
+    state: present
+
+- name: Install psycopg2 via pip for python3.8
+  ansible.builtin.pip:
+    name: psycopg2-binary
+    executable: /usr/bin/pip3.8
+
+- name: Check if PostgreSQL is already initialised
+  ansible.builtin.stat:
+    path: /var/lib/pgsql/data/PG_VERSION
+  register: pgdata
+
+- name: Initialise PostgreSQL database
+  ansible.builtin.command:
+    cmd: postgresql-setup initdb
+  when: not pgdata.stat.exists
+
+- name: Ensure PostgreSQL is started and enabled
+  ansible.builtin.service:
+    name: postgresql
+    state: started
+    enabled: true
+
+- name: Create application database
+  community.postgresql.postgresql_db:
+    name: appdb
+    state: present
+  become: true
+  become_user: postgres
+
+- name: Create application DB user
+  community.postgresql.postgresql_user:
+    name: appuser
+    password: "apppassword"
+    state: present
+  become: true
+  become_user: postgres
+
+- name: Grant privileges to appuser on appdb
+  community.postgresql.postgresql_privs:
+    login_db: appdb
+    roles: appuser
+    privs: ALL
+    type: database
+    state: present
+  become: true
+  become_user: postgres

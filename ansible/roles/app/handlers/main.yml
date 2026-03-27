@@ -1,0 +1,6 @@
+---
+- name: restart flaskapp
+  ansible.builtin.service:
+    name: flaskapp
+    state: restarted
+    daemon_reload: true

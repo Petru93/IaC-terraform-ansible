@@ -1,0 +1,29 @@
+---
+- name: Update all packages
+  ansible.builtin.yum:
+    name: "*"
+    state: latest
+    update_cache: yes
+
+- name: Install common utilities
+  ansible.builtin.yum:
+    name:
+      - vim
+      - curl
+      - wget
+      - net-tools
+      - htop
+    state: present
+
+- name: Set timezone to UTC
+  ansible.builtin.command:
+    cmd: timedatectl set-timezone UTC
+  changed_when: false
+
+- name: Disable root SSH login
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: "^PermitRootLogin"
+    line: "PermitRootLogin no"
+    state: present
+  notify: restart sshd
